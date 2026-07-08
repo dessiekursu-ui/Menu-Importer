@@ -616,8 +616,47 @@ function RevenueCard({ orders, lang }: { orders: OrderData[]; lang: AdminLang })
   );
 }
 
-/* ─── Restaurant Charts ─── */
+/* ─── Period Dropdown ─── */
 type ChartPeriod = "daily" | "weekly" | "monthly" | "yearly";
+
+function PeriodDropdown({ period, setPeriod, periodLabels, lang }: {
+  period: ChartPeriod;
+  setPeriod: (p: ChartPeriod) => void;
+  periodLabels: Record<ChartPeriod, { en: string; am: string; om: string }>;
+  lang: AdminLang;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative flex-shrink-0">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-[11px] font-bold text-[#1B2A4A] transition-colors"
+      >
+        {periodLabels[period][lang]}
+        <ChevronDown className={cn("w-3 h-3 text-slate-400 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-9 z-50 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden min-w-[110px] py-1">
+            {(["daily","weekly","monthly","yearly"] as ChartPeriod[]).map(p => (
+              <button key={p}
+                onClick={() => { setPeriod(p); setOpen(false); }}
+                className={cn(
+                  "w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors",
+                  period === p ? "bg-violet-50 text-violet-700" : "text-slate-600 hover:bg-slate-50"
+                )}>
+                {periodLabels[p][lang]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ─── Restaurant Charts ─── */
 
 function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLang }) {
   const [period, setPeriod] = useState<ChartPeriod>("monthly");
@@ -759,18 +798,8 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
               </p>
             </div>
           </div>
-          {/* Period selector tabs */}
-          <div className="flex items-center gap-1 flex-shrink-0 bg-slate-100 rounded-xl p-0.5">
-            {(["daily","weekly","monthly","yearly"] as ChartPeriod[]).map(p => (
-              <button key={p} onClick={() => setPeriod(p)}
-                className={cn(
-                  "px-2 py-1 rounded-lg text-[10px] font-bold transition-all",
-                  period === p ? "bg-white text-[#1B2A4A] shadow-sm" : "text-slate-500 hover:text-slate-700"
-                )}>
-                {periodLabels[p][lang]}
-              </button>
-            ))}
-          </div>
+          {/* Period selector dropdown */}
+          <PeriodDropdown period={period} setPeriod={setPeriod} periodLabels={periodLabels} lang={lang} />
         </div>
         <div className="flex items-center gap-3 text-[10px] font-semibold mb-3">
           <span className="flex items-center gap-1 text-violet-500"><span className="w-2 h-2 rounded-full bg-violet-500 inline-block" />{lang === "en" ? "Orders" : lang === "am" ? "ትዕዛዞች" : "Ajajawwan"}</span>
