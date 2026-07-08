@@ -1,45 +1,65 @@
-# [Project name]
+# AL-RISALA Restoran Menüsü
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Restoran için masa bazlı QR kod menü sistemi. Müşteriler masalarındaki QR kodu tarayarak dijital menüyü görüntüler, garsonlar siparişleri ve masa çağrılarını takip eder, admin ise menüyü ve masaları yönetir.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev` — API sunucusunu çalıştır (port 8080)
+- `pnpm --filter @workspace/restoran-menu run dev` — Frontend'i çalıştır (port 24236)
+- `pnpm run typecheck` — Tüm paketlerde TypeScript kontrolü
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- **Frontend:** React 19 + Vite, TailwindCSS v4, Wouter (router), TanStack Query, Framer Motion
+- **Backend:** Express 5, Pino logger
+- **Depolama:** Supabase (birincil) + in-memory fallback (Supabase yoksa otomatik devreye girer)
+- **Resim yükleme:** Multer, Supabase Storage
 
-## Where things live
+## Uygulama Rotaları
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+| Rota | Açıklama |
+|---|---|
+| `/` | Personel giriş ekranı (Garson / Admin seçimi) |
+| `/masa/:tableId` | Müşteri menü sayfası (QR ile açılır) |
+| `/garson` | Garson paneli (siparişler, masa çağrıları) |
+| `/admin` | Admin paneli (menü yönetimi, masalar, ayarlar, QR kodlar) |
 
-## Architecture decisions
+## API Rotaları
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- `GET /api/healthz` — Sağlık kontrolü
+- `GET/POST /api/menu` — Menü öğeleri CRUD
+- `GET/POST /api/categories` — Kategoriler CRUD
+- `GET/POST /api/tables` — Masalar CRUD
+- `GET/POST /api/orders` — Siparişler
+- `GET/POST /api/waiter-calls` — Garson çağrıları
+- `GET/POST /api/settings` — Restoran ayarları (isim, logo vb.)
+- `POST /api/upload` — Görsel yükleme (Supabase Storage)
+- `GET /api/reviews` — Müşteri yorumları
+- `GET /api/menu-stats` — Menü istatistikleri
+- `GET /api/bundle` — Tüm veriyi tek seferde çek (menü+kategori+masa)
 
-## Product
+## Mimari Notlar
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- `artifacts/api-server/src/routes/store.ts` — In-memory store (Supabase fallback)
+- `artifacts/api-server/src/lib/db.ts` — Supabase operasyonları (`sb()` cast ile)
+- `artifacts/api-server/src/lib/supabase.ts` — Supabase client (`hasSupabase` flag'i)
+- `artifacts/api-server/src/lib/persist.ts` — Yorumları diske kaydet (`data/reviews.json`)
+- `artifacts/api-server/src/routes/data/initial-data.ts` — Başlangıç seed verisi
 
-## User preferences
+## Supabase Yapılandırması
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+Supabase env vars yoksa uygulama in-memory modda çalışır (veriler sunucu yeniden başlatıldığında sıfırlanır). Kalıcı depolama için:
+- `SUPABASE_URL` ve `SUPABASE_ANON_KEY` env vars gerekli
+- Tablolar: `menu_items`, `categories`, `tables`, `settings`
+- Bucket'lar: `menu-images`, `logos`
+
+## User Preferences
+
+_Kullanıcı tercihleri buraya eklenir._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- `supabase.from("table")` çağrıları `sb()` cast'i üzerinden yapılmalı (untyped client)
+- Express 5 route handler'larında erken return için `res.status(404).json({...}); return;` pattern'ini kullan (`return res.json(...)` TypeScript hatası verir)
+- Logo resmi Supabase Storage'dan geliyor — dev ortamında 404 beklenen bir durum
