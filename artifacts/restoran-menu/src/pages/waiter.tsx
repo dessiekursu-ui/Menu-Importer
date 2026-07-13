@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell, CheckCircle, AlertCircle, Wifi, RefreshCw, Volume2, VolumeX,
-  Globe, LogOut, ClipboardList, ChefHat, Package, Truck
+  Globe, LogOut, ClipboardList, ChefHat, Package, Truck, Trash2, ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -59,14 +59,6 @@ const STATUS_CONFIG: Record<OrderStatus, { color: string; bg: string; border: st
   cancelled: { color: "text-red-600",    bg: "bg-red-50",     border: "border-red-200",    accent: "#ef4444", icon: <AlertCircle className="w-3.5 h-3.5" />},
 };
 
-const STEPS: OrderStatus[] = ["pending", "preparing", "ready", "delivered"];
-
-function timeAgo(ts: number): string {
-  const mins = Math.floor((Date.now() - ts) / 60000);
-  if (mins < 1) return "just now";
-  if (mins === 1) return "1 min ago";
-  return `${mins} min ago`;
-}
 
 const API_BASE = "/api";
 
@@ -107,9 +99,9 @@ export default function WaiterPage() {
   const [lang, setLang]         = useState<WLang>(() => {
     try { const s = localStorage.getItem("staff_lang") as WLang; return (s === "en" || s === "am" || s === "om") ? s : "en"; } catch { return "en"; }
   });
-  const toggleLang = () => {
-    const next: WLang = lang === "en" ? "am" : lang === "am" ? "om" : "en";
-    setLang(next); try { localStorage.setItem("staff_lang", next); } catch {}
+  const [loginLangOpen, setLoginLangOpen] = useState(false);
+  const changeLang = (l: WLang) => {
+    setLang(l); try { localStorage.setItem("staff_lang", l); } catch {}
   };
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setError("");
@@ -133,10 +125,38 @@ export default function WaiterPage() {
           <div className="absolute -top-32 -right-32 w-[400px] h-[400px] rounded-full bg-[#C1440E]/6" />
           <div className="absolute -bottom-32 -left-32 w-[400px] h-[400px] rounded-full bg-[#1B2A4A]/5" />
         </div>
-        <button onClick={toggleLang}
-          className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 bg-white border border-stone-200 rounded-full text-xs font-bold text-stone-600 shadow-sm touch-manipulation">
-          <Globe className="w-3.5 h-3.5" />{lang === "en" ? "🇬🇧 EN" : lang === "am" ? "🇪🇹 AM" : "🇪🇹 OM"}
-        </button>
+        {/* Login lang dropdown */}
+        <div className="absolute top-4 right-4 z-10">
+          <button onClick={() => setLoginLangOpen(o => !o)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-stone-200 rounded-full text-xs font-bold text-stone-600 shadow-sm touch-manipulation">
+            <Globe className="w-3.5 h-3.5" />
+            {lang === "en" ? "🇬🇧 EN" : lang === "am" ? "🇪🇹 AM" : "🇪🇹 OM"}
+            <ChevronDown className="w-3 h-3 opacity-50" />
+          </button>
+          <AnimatePresence>
+            {loginLangOpen && (
+              <>
+                <div className="fixed inset-0" onClick={() => setLoginLangOpen(false)} />
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-1.5 bg-white border border-stone-200 rounded-xl shadow-lg overflow-hidden min-w-[110px]"
+                >
+                  {([["en", "🇬🇧", "English"], ["am", "🇪🇹", "አማርኛ"], ["om", "🇪🇹", "Oromiffa"]] as const).map(([l, flag, label]) => (
+                    <button key={l} onClick={() => { changeLang(l); setLoginLangOpen(false); }}
+                      className={cn("w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-stone-50 transition-colors text-left",
+                        lang === l ? "text-[#1B2A4A] bg-stone-50" : "text-stone-600")}>
+                      <span>{flag}</span>{label}
+                      {lang === l && <CheckCircle className="w-3 h-3 ml-auto text-[#1B2A4A]" />}
+                    </button>
+                  ))}
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+        </div>
         <motion.div initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.3 }} className="relative w-full max-w-sm">
           <div className="bg-white rounded-3xl shadow-2xl shadow-stone-200/80 overflow-hidden">
@@ -178,14 +198,14 @@ export default function WaiterPage() {
     );
   }
 
-  return <WaiterDashboard lang={lang} toggleLang={toggleLang} onLogout={() => { setIsLogged(false); navigate("/"); }} />;
+  return <WaiterDashboard lang={lang} setLang={changeLang} onLogout={() => { setIsLogged(false); navigate("/"); }} />;
 }
 
-function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLang: () => void; onLogout: () => void }) {
+function WaiterDashboard({ lang, setLang, onLogout }: { lang: WLang; setLang: (l: WLang) => void; onLogout: () => void }) {
   const queryClient = useQueryClient();
   const [muted, setMuted] = useState(false);
   const [activeTab, setActiveTab] = useState<"calls" | "orders">("calls");
-  const [filterStatus, setFilterStatus] = useState<OrderStatus | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
   const { playCall } = useNotificationSound();
   const prevTotalCount = useRef<number | null>(null);
   const prevOrderCount = useRef<number | null>(null);
@@ -244,7 +264,10 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["waiter-orders"] })
   });
 
-  const gl = (map: LangMap | undefined) => map ? (map[lang] || map.en || "") : "";
+  const deleteOrder = useMutation({
+    mutationFn: async (id: string) => fetch(`${API_BASE}/orders/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["waiter-orders"] })
+  });
 
   const nextStatus: Record<OrderStatus, OrderStatus | null> = {
     pending: "preparing", preparing: "ready", ready: "delivered", delivered: null, cancelled: null,
@@ -269,9 +292,38 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
               <span className={cn("w-1.5 h-1.5 rounded-full", isFetching ? "bg-amber-400 animate-pulse" : "bg-green-400")} />
               <Wifi className="w-3 h-3" />
             </div>
-            <button onClick={toggleLang} className="text-white/40 hover:text-white p-2.5 rounded-xl text-xs font-bold touch-manipulation">
-              {lang === "en" ? "አማ" : lang === "am" ? "OM" : "EN"}
-            </button>
+            {/* Header lang dropdown */}
+            <div className="relative">
+              <button onClick={() => setLangOpen(o => !o)}
+                className="flex items-center gap-1 text-white/40 hover:text-white p-2.5 rounded-xl text-xs font-bold touch-manipulation">
+                <Globe className="w-3.5 h-3.5" />
+                {lang === "en" ? "EN" : lang === "am" ? "AM" : "OM"}
+                <ChevronDown className="w-3 h-3" />
+              </button>
+              <AnimatePresence>
+                {langOpen && (
+                  <>
+                    <div className="fixed inset-0 z-30" onClick={() => setLangOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute right-0 mt-1 bg-white border border-stone-200 rounded-xl shadow-xl overflow-hidden min-w-[120px] z-40"
+                    >
+                      {([["en", "🇬🇧", "English"], ["am", "🇪🇹", "አማርኛ"], ["om", "🇪🇹", "Oromiffa"]] as const).map(([l, flag, label]) => (
+                        <button key={l} onClick={() => { setLang(l); setLangOpen(false); }}
+                          className={cn("w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-stone-50 transition-colors text-left",
+                            lang === l ? "text-[#1B2A4A] bg-stone-50" : "text-stone-600")}>
+                          <span>{flag}</span>{label}
+                          {lang === l && <CheckCircle className="w-3 h-3 ml-auto text-[#1B2A4A]" />}
+                        </button>
+                      ))}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
             <button onClick={() => setMuted(m => !m)}
               className={cn("p-2.5 rounded-xl touch-manipulation", muted ? "text-red-400" : "text-white/40 hover:text-white")}>
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -367,255 +419,162 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
           )}
 
           {/* ── ORDERS TAB ── */}
-          {activeTab === "orders" && (
-            <div className="flex gap-2 sm:gap-3 pt-1 min-h-0">
+          {activeTab === "orders" && (() => {
+            const avgMins = activeOrders.length > 0
+              ? Math.round(activeOrders.reduce((s, o) => s + (Date.now() - o.createdAt) / 60000, 0) / activeOrders.length)
+              : 0;
 
-              {/* ── SOL KENAR FİLTRE PANELİ ── */}
-              <div className="flex flex-col gap-1.5 w-16 sm:w-20 flex-shrink-0 self-start sticky top-2">
-                {/* Tümü */}
-                <button
-                  onClick={() => setFilterStatus(null)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 py-3 px-1 rounded-2xl border-2 transition-all touch-manipulation text-center",
-                    filterStatus === null
-                      ? "bg-[#1B2A4A] border-[#1B2A4A] text-white shadow-lg shadow-[#1B2A4A]/20"
-                      : "bg-white border-stone-200 text-stone-500 hover:border-stone-300"
-                  )}
-                >
-                  <ClipboardList className="w-4 h-4" />
-                  <span className="text-[9px] font-bold leading-tight">Tümü</span>
-                  {activeOrders.length > 0 && (
-                    <span className={cn("text-[9px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none",
-                      filterStatus === null ? "bg-white/20 text-white" : "bg-stone-100 text-stone-600"
-                    )}>
-                      {activeOrders.length}
-                    </span>
-                  )}
-                </button>
+            const KANBAN_COLS: { status: OrderStatus; dot: string }[] = [
+              { status: "pending",   dot: "#185fa5" },
+              { status: "preparing", dot: "#854f0b" },
+              { status: "ready",     dot: "#3b6d11" },
+              { status: "delivered", dot: "#888780" },
+            ];
 
-                {/* Durum butonları */}
-                {(["pending", "preparing", "ready"] as const).map(status => {
-                  const cfg = STATUS_CONFIG[status];
-                  const count = activeOrders.filter(o => o.status === status).length;
-                  const isActive = filterStatus === status;
-                  const shortLabel = status === "pending"
-                    ? (lang === "en" ? "New" : lang === "am" ? "አዲስ" : "Haaraa")
-                    : status === "preparing"
-                    ? (lang === "en" ? "Preparing" : lang === "am" ? "እየተዘጋጀ" : "Qopheessaa")
-                    : (lang === "en" ? "On Way" : lang === "am" ? "በመንገድ" : "Karatti");
-                  return (
-                    <button key={status}
-                      onClick={() => setFilterStatus(isActive ? null : status)}
-                      className={cn(
-                        "flex flex-col items-center gap-1 py-3 px-1 rounded-2xl border-2 transition-all touch-manipulation text-center relative",
-                        isActive
-                          ? "border-2 text-white shadow-lg"
-                          : "bg-white border-stone-200 text-stone-500 hover:border-stone-300"
-                      )}
-                      style={isActive ? { backgroundColor: cfg.accent, borderColor: cfg.accent, boxShadow: `0 4px 12px ${cfg.accent}40` } : undefined}
-                    >
-                      <span className="text-base leading-none">{status === "pending" ? "🟡" : status === "preparing" ? "👨‍🍳" : "🚚"}</span>
-                      <span className={cn("text-[9px] font-bold leading-tight", isActive ? "text-white" : cfg.color)}>
-                        {shortLabel}
-                      </span>
-                      {count > 0 && (
-                        <span className={cn(
-                          "text-[9px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none",
-                          isActive ? "bg-white/25 text-white" : `${cfg.bg} ${cfg.color} border ${cfg.border}`
-                        )}>
-                          {count}
-                        </span>
-                      )}
-                      {count === 0 && <span className="text-[9px] text-stone-300 font-medium">—</span>}
-                    </button>
-                  );
-                })}
-              </div>
+            const colLabel = (s: OrderStatus): string => {
+              if (s === "pending")   return lang === "en" ? "New"       : lang === "am" ? "አዲስ"    : "Haaraa";
+              if (s === "preparing") return lang === "en" ? "Preparing" : lang === "am" ? "እዘጋጅ"   : "Qophaa'aa";
+              if (s === "ready")     return lang === "en" ? "Ready"     : lang === "am" ? "ዝግጁ"    : "Qophee";
+              return                        lang === "en" ? "Delivered" : lang === "am" ? "ተሰጥቷል"  : "Kennameera";
+            };
 
-              {/* ── SAĞ İÇERİK ALANI ── */}
-              <div className="flex-1 min-w-0">
-              {activeOrders.length === 0 ? (
-                <div className="bg-white border border-stone-200 rounded-2xl p-10 flex flex-col items-center text-center">
-                  <ClipboardList className="w-10 h-10 text-stone-300 mb-4 opacity-50" />
-                  <p className="text-stone-600 font-semibold text-sm">{wt("noOrders", lang)}</p>
-                  <p className="text-stone-400 text-xs mt-1">{wt("noOrdersSub", lang)}</p>
-                </div>
-              ) : (() => {
-                const statusesToShow = filterStatus
-                  ? [filterStatus]
-                  : (["pending", "preparing", "ready"] as const);
-                const hasAny = statusesToShow.some(s => activeOrders.some(o => o.status === s));
-                if (!hasAny) return (
-                  <div className="bg-white border border-stone-200 rounded-2xl p-10 flex flex-col items-center text-center">
-                    <ClipboardList className="w-8 h-8 text-stone-300 mb-3 opacity-50" />
-                    <p className="text-stone-500 font-semibold text-sm">{wt("noOrders", lang)}</p>
+            return (
+              <div className="pt-1 space-y-3">
+
+                {/* Stats bar */}
+                <div className="flex gap-2">
+                  <div className="bg-white border border-stone-200 rounded-xl px-3 py-2 min-w-[92px]">
+                    <p className="text-[11px] text-stone-400 mb-0.5 leading-tight">
+                      {lang === "en" ? "Active orders" : lang === "am" ? "ንቁ ትዕዛዞች" : "Ajajawwan"}
+                    </p>
+                    <p className="text-xl font-medium text-[#1B2A4A]">{activeOrders.length}</p>
                   </div>
-                );
-                return (
-                <div className="space-y-4">
-                  {statusesToShow.map(status => {
-                    const group = activeOrders
-                      .filter(o => o.status === status)
-                      .sort((a, b) => a.createdAt - b.createdAt);
-                    if (group.length === 0) return null;
-
-                    const groupCfg = STATUS_CONFIG[status];
-
-                    return (
-                      <div key={status}>
-                        {!filterStatus && (
-                          <div className={cn("flex items-center gap-2 px-1 mb-2")}>
-                            <span className={cn("flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border", groupCfg.color, groupCfg.bg, groupCfg.border)}>
-                              {groupCfg.icon} {wt(`status${status.charAt(0).toUpperCase()}${status.slice(1)}`, lang)}
-                            </span>
-                            <span className="text-xs text-stone-400 font-medium">{group.length}</span>
-                            <div className="flex-1 h-px bg-stone-200" />
-                          </div>
-                        )}
-
-                        {/* Grup kartları */}
-                        <div className="space-y-2.5">
-                          <AnimatePresence initial={false}>
-                            {group.map(order => {
-                              const next = nextStatus[order.status];
-                              const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
-                              return (
-                                <motion.div key={order.id}
-                                  initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                                  className="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden"
-                                  style={{ borderLeft: `4px solid ${groupCfg.accent}` }}>
-
-                                  {/* Header */}
-                                  <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100">
-                                    <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
-                                      style={{ backgroundColor: groupCfg.accent }}>
-                                      <span className="text-white font-black text-xl leading-none">{order.tableNumber || "?"}</span>
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-bold text-[#1B2A4A] text-sm">{wt("table", lang)} {order.tableNumber || "?"}</p>
-                                      <p className="text-stone-400 text-xs">{itemCount} {lang === "en" ? "item" : lang === "am" ? "ምርት" : "wanta"} · {timeAgo(order.createdAt)}</p>
-                                    </div>
-                                    <span className={cn("flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border flex-shrink-0", groupCfg.color, groupCfg.bg, groupCfg.border)}>
-                                      {groupCfg.icon}&nbsp;{wt(`status${order.status.charAt(0).toUpperCase()}${order.status.slice(1)}`, lang)}
-                                    </span>
-                                  </div>
-
-                                  {/* Durum Adımları */}
-                                  <div className="px-4 py-3 bg-stone-50/70 border-b border-stone-100">
-                                    <div className="flex items-start">
-                                      {(["pending", "preparing", "ready", "delivered"] as const).map((step, idx) => {
-                                        const stepOrder = ["pending", "preparing", "ready", "delivered"];
-                                        const currentIdx = stepOrder.indexOf(order.status);
-                                        const isCompleted = idx < currentIdx;
-                                        const isCurrent = step === order.status;
-                                        const sCfg = STATUS_CONFIG[step];
-                                        const shortLabel = step === "pending"
-                                          ? (lang === "en" ? "New" : lang === "am" ? "አዲስ" : "Haaraa")
-                                          : step === "preparing"
-                                          ? (lang === "en" ? "Prep" : lang === "am" ? "እዘጋጅ" : "Qoph.")
-                                          : step === "ready"
-                                          ? (lang === "en" ? "Ready" : lang === "am" ? "ዝግጁ" : "Qophe'e")
-                                          : (lang === "en" ? "Done" : lang === "am" ? "ተፈጸመ" : "Xumurame");
-                                        return (
-                                          <React.Fragment key={step}>
-                                            <div className="flex flex-col items-center gap-1 flex-shrink-0">
-                                              <div className={cn(
-                                                "w-7 h-7 rounded-full flex items-center justify-center transition-all text-xs font-bold",
-                                                isCompleted ? "bg-green-500 text-white shadow-sm" :
-                                                isCurrent ? "text-white shadow-md ring-2 ring-offset-1" : "bg-stone-200 text-stone-400"
-                                              )} style={isCurrent ? { backgroundColor: sCfg.accent } : undefined}>
-                                                {isCompleted ? <CheckCircle className="w-3.5 h-3.5" /> : isCurrent ? sCfg.icon : <span>{idx + 1}</span>}
-                                              </div>
-                                              <span className={cn(
-                                                "text-[8px] font-semibold text-center leading-tight",
-                                                isCurrent ? "text-[#1B2A4A] font-extrabold" : isCompleted ? "text-green-600" : "text-stone-300"
-                                              )}>
-                                                {shortLabel}
-                                              </span>
-                                            </div>
-                                            {idx < 3 && (
-                                              <div className={cn(
-                                                "h-0.5 flex-1 mt-3.5 mx-1 rounded-full transition-colors",
-                                                isCompleted ? "bg-green-400" : "bg-stone-200"
-                                              )} />
-                                            )}
-                                          </React.Fragment>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
-                                  {/* Ürünler */}
-                                  <div className="px-4 pt-3 pb-2 space-y-2">
-                                    {order.items.map((item, i) => (
-                                      <div key={i} className="flex items-center justify-between gap-2">
-                                        <span className="text-sm text-stone-700">
-                                          <span className="font-bold text-stone-900 mr-1">{item.quantity}×</span>
-                                          {gl(item.name)}
-                                        </span>
-                                        <span className="text-xs text-stone-400 font-medium tabular-nums flex-shrink-0">
-                                          {(item.price * item.quantity).toLocaleString()} ETB
-                                        </span>
-                                      </div>
-                                    ))}
-                                    {order.note && (
-                                      <div className="flex items-start gap-1.5 pt-2 border-t border-stone-100 mt-1">
-                                        <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">{wt("note", lang)}:</span>
-                                        <p className="text-xs text-stone-500 italic">{order.note}</p>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* Toplam */}
-                                  <div className="flex items-center justify-between px-4 py-2 border-t border-stone-100 bg-stone-50/50">
-                                    <span className="text-xs font-semibold text-stone-400 uppercase tracking-wide">{wt("totalPrice", lang)}</span>
-                                    <span className="text-sm font-black text-[#1B2A4A]">
-                                      {order.items.reduce((s, i) => s + i.price * i.quantity, 0).toLocaleString()} ETB
-                                    </span>
-                                  </div>
-
-                                  {/* Aksiyon butonu */}
-                                  <div className="px-4 pb-4 pt-2.5 space-y-2">
-                                    {next ? (
-                                      <button
-                                        onClick={() => updateStatus.mutate({ id: order.id, status: next })}
-                                        disabled={updateStatus.isPending}
-                                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-colors touch-manipulation disabled:opacity-50 active:scale-95 shadow-md"
-                                        style={{ backgroundColor: STATUS_CONFIG[next].accent }}
-                                      >
-                                        {STATUS_CONFIG[next].icon}
-                                        {nextLabel[order.status]}
-                                      </button>
-                                    ) : (
-                                      <div className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-bold text-green-600 bg-green-50">
-                                        <CheckCircle className="w-4 h-4" />
-                                        {wt("statusDelivered", lang)}
-                                      </div>
-                                    )}
-                                    {order.status !== "delivered" && (
-                                      <button
-                                        onClick={() => updateStatus.mutate({ id: order.id, status: "cancelled" })}
-                                        disabled={updateStatus.isPending}
-                                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-red-500 bg-red-50 border border-red-200 hover:bg-red-100 transition-colors touch-manipulation disabled:opacity-50"
-                                      >
-                                        {wt("cancelOrder", lang)}
-                                      </button>
-                                    )}
-                                  </div>
-                                </motion.div>
-                              );
-                            })}
-                          </AnimatePresence>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  <div className="bg-white border border-stone-200 rounded-xl px-3 py-2 min-w-[92px]">
+                    <p className="text-[11px] text-stone-400 mb-0.5 leading-tight">
+                      {lang === "en" ? "Avg. time" : lang === "am" ? "አማካይ ጊዜ" : "Yeroo giddu."}
+                    </p>
+                    <p className="text-xl font-medium text-[#1B2A4A]">{avgMins} {lang === "en" ? "min" : "dk"}</p>
+                  </div>
                 </div>
-                );
-              })()}
+
+                {/* Kanban board — horizontal scroll on mobile */}
+                <div className="overflow-x-auto -mx-3 sm:-mx-5 px-3 sm:px-5">
+                  <div
+                    className="grid gap-3 pb-2"
+                    style={{ gridTemplateColumns: "repeat(4, minmax(158px, 1fr))", minWidth: "660px" }}
+                  >
+                    {KANBAN_COLS.map(({ status, dot }) => {
+                      const colOrders = orders
+                        .filter(o => o.status === status)
+                        .sort((a, b) => a.createdAt - b.createdAt);
+                      const isDelivered = status === "delivered";
+
+                      // badge inline colours (avoids dynamic Tailwind class generation)
+                      const badgeBg  = status === "preparing" ? "#faeeda"
+                                     : status === "ready"     ? "#eaf3de"
+                                     : status === "pending"   ? "#e6f1fb"
+                                     : "transparent";
+                      const badgeClr = status === "preparing" ? "#854f0b"
+                                     : status === "ready"     ? "#3b6d11"
+                                     : status === "pending"   ? "#185fa5"
+                                     : "#888780";
+
+                      return (
+                        <div key={status} className="flex flex-col">
+
+                          {/* Column header */}
+                          <div className="flex items-center gap-1.5 mb-2.5">
+                            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dot }} />
+                            <span className="text-[13px] font-semibold text-stone-700 flex-1 truncate">{colLabel(status)}</span>
+                            <span className="text-[12px] text-stone-400">{colOrders.length}</span>
+                          </div>
+
+                          {/* Cards */}
+                          <div className="flex flex-col gap-2 min-h-[40px]">
+                            {colOrders.length === 0 ? (
+                              <p className="text-xs text-stone-400 py-1 px-1">
+                                {lang === "en" ? "Empty" : lang === "am" ? "ባዶ" : "Duwwaa"}
+                              </p>
+                            ) : (
+                              <AnimatePresence initial={false}>
+                                {colOrders.map(order => {
+                                  const next      = nextStatus[order.status];
+                                  const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
+                                  const total     = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+                                  const mins      = Math.floor((Date.now() - order.createdAt) / 60000);
+                                  const timeLabel = isDelivered
+                                    ? (lang === "en" ? "completed" : "tamamlandı")
+                                    : mins < 1
+                                    ? (lang === "en" ? "just now" : "az önce")
+                                    : `${mins} dk`;
+
+                                  return (
+                                    <motion.div
+                                      key={order.id}
+                                      initial={{ opacity: 0, y: -6 }}
+                                      animate={{ opacity: isDelivered ? 0.65 : 1, y: 0 }}
+                                      exit={{ opacity: 0, scale: 0.95 }}
+                                      className="bg-white rounded-xl border border-stone-200 p-3 shadow-sm"
+                                    >
+                                      {/* Card title */}
+                                      <p className="text-[13px] font-semibold text-[#1B2A4A] mb-0.5 truncate">
+                                        {wt("table", lang)} {order.tableNumber || "?"}
+                                      </p>
+
+                                      {/* Item summary */}
+                                      <p className="text-[12px] text-stone-500 mb-2">
+                                        {itemCount} {lang === "en" ? "item" : "adet"} · {total.toLocaleString()} ETB
+                                      </p>
+
+                                      {/* Time badge */}
+                                      {!isDelivered && (
+                                        <span
+                                          className="text-[11px] font-semibold px-2 py-0.5 rounded-full inline-block mb-2"
+                                          style={{ background: badgeBg, color: badgeClr }}
+                                        >
+                                          {timeLabel}
+                                        </span>
+                                      )}
+
+                                      {/* Footer */}
+                                      {isDelivered ? (
+                                        <div className="flex items-center justify-between mt-1">
+                                          <p className="text-[11px] text-stone-400">✓ {timeLabel}</p>
+                                          <button
+                                            onClick={() => deleteOrder.mutate(order.id)}
+                                            disabled={deleteOrder.isPending}
+                                            title={lang === "en" ? "Delete" : lang === "am" ? "ሰርዝ" : "Haquu"}
+                                            className="flex items-center gap-1 text-[11px] text-red-400 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg transition-colors touch-manipulation disabled:opacity-40"
+                                          >
+                                            <Trash2 className="w-3 h-3" />
+                                            {lang === "en" ? "Delete" : lang === "am" ? "ሰርዝ" : "Haquu"}
+                                          </button>
+                                        </div>
+                                      ) : next ? (
+                                        <button
+                                          onClick={() => updateStatus.mutate({ id: order.id, status: next })}
+                                          disabled={updateStatus.isPending}
+                                          className="w-full flex items-center justify-center gap-1 text-[12px] font-semibold py-1.5 rounded-lg text-white transition-opacity touch-manipulation disabled:opacity-50 active:scale-95 mt-0.5"
+                                          style={{ backgroundColor: STATUS_CONFIG[next].accent }}
+                                        >
+                                          {nextLabel[order.status]} →
+                                        </button>
+                                      ) : null}
+                                    </motion.div>
+                                  );
+                                })}
+                              </AnimatePresence>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
+
         </div>
       </main>
     </div>
