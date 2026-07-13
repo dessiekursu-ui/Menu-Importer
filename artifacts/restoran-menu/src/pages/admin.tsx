@@ -2055,7 +2055,6 @@ function TablesTab({ lang }: { lang: AdminLang }) {
                   />
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
-                  <p className="text-xs text-slate-400 font-mono truncate">/masa/{table.id}</p>
                   <button
                     onClick={() => downloadQr(table.id, table.number)}
                     className="w-full flex items-center justify-center gap-2 bg-[#1B2A4A] hover:bg-[#243760] active:bg-[#243760] text-white text-xs font-semibold py-2.5 rounded-xl transition-colors touch-manipulation"
