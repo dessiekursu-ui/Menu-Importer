@@ -433,8 +433,8 @@ function WaiterDashboard({ lang, setLang, onLogout }: { lang: WLang; setLang: (l
 
             const colLabel = (s: OrderStatus): string => {
               if (s === "pending")   return lang === "en" ? "New"       : lang === "am" ? "አዲስ"    : "Haaraa";
-              if (s === "preparing") return lang === "en" ? "Preparing" : lang === "am" ? "እዘጋጅ"   : "Qophaa'aa";
-              if (s === "ready")     return lang === "en" ? "Ready"     : lang === "am" ? "ዝግጁ"    : "Qophee";
+              if (s === "preparing") return lang === "en" ? "Preparing" : lang === "am" ? "እየተዘጋጀ ነው"   : "Qophaa'aa jira";
+              if (s === "ready")     return lang === "en" ? "Ready"     : lang === "am" ? "ዝግጁ ነው"    : "Qophee";
               return                        lang === "en" ? "Delivered" : lang === "am" ? "ተሰጥቷል"  : "Kennameera";
             };
 
@@ -451,7 +451,7 @@ function WaiterDashboard({ lang, setLang, onLogout }: { lang: WLang; setLang: (l
                   </div>
                   <div className="bg-white border border-stone-200 rounded-xl px-3 py-2 min-w-[92px]">
                     <p className="text-[11px] text-stone-400 mb-0.5 leading-tight">
-                      {lang === "en" ? "Avg. time" : lang === "am" ? "አማካይ ጊዜ" : "Yeroo giddu."}
+                      {lang === "en" ? "Avg. time" : lang === "am" ? "አማካይ ጊዜ" : "Avg. time"}
                     </p>
                     <p className="text-xl font-medium text-[#1B2A4A]">{avgMins} {lang === "en" ? "min" : "dk"}</p>
                   </div>
