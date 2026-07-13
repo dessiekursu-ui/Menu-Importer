@@ -36,11 +36,11 @@ const T: Record<string, Record<AdminLang, string>> = {
   dashboard:         { en: "Dashboard",                          am: "ዳሽቦርድ",                   om: "Daashboordii"                   },
   menuMgmt:          { en: "Menu Management",                    am: "ሜኑ አስተዳደር",               om: "Bulchiinsa Nyaataa"              },
   categories:        { en: "Categories",                         am: "ምድቦች",                    om: "Kategori"                       },
-  tableMgmt:         { en: "Table Management",                   am: "ጠረጴዛ አስተዳደር",             om: "Xarabbezota Bulchuu"             },
+  tableMgmt:         { en: "Table Management",                   am: "ጠረጴዛ አስተዳደር",             om: "Xarabbezoota Toachu"             },
   menuShort:         { en: "Menu",                               am: "ሜኑ",                      om: "Menu"                           },
   tablesShort:       { en: "Tables",                             am: "ጠረጴዛዎች",                 om: "Xarabbezota"                    },
-  totalItems:        { en: "Total Items",                        am: "ጠቅላላ ምርቶች",              om: "Wantoota Walii Gala"             },
-  occupiedTbl:       { en: "Occupied Tables",                    am: "ተያዙ ጠረጴዛዎች",              om: "Xarabbezota Guutame"             },
+  totalItems:        { en: "Total Items",                        am: "ጠቅላላ ምርቶች",              om: "Walii Gala Menu Dha"             },
+  occupiedTbl:       { en: "Occupied Tables",                    am: "ተያዙ ጠረጴዛዎች",              om: "Xarabbeaza Guuteme"              },
   quickActions:      { en: "Quick Actions",                      am: "ፈጣን ድርጊቶች",              om: "Tarkaanfiiwwan Hatattamaa"        },
   addMenuItem:       { en: "Add Menu Item",                      am: "ሜኑ ምርት ጨምር",             om: "Menu Dabali"                     },
   addTable:          { en: "Add Table",                          am: "ጠረጴዛ ጨምር",               om: "Xarabezza Dabali"                },
@@ -908,7 +908,7 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
                 <p className="text-4xl font-black text-violet-700 leading-none tabular-nums">{menu.length}</p>
                 <p className="text-violet-500 text-sm font-semibold mt-1.5">{t("totalItems", lang)}</p>
                 <p className="text-violet-400 text-xs mt-0.5">
-                  {lang === "en" ? "Active menu items" : lang === "am" ? "ንቁ የሜኑ ምርቶች" : "Wantoota socho'aa"}
+                  {lang === "en" ? "Active menu items" : lang === "am" ? "ንቁ የሜኑ ምርቶች" : "Walii Gala Menu Dha"}
                 </p>
               </div>
             </div>
@@ -936,7 +936,7 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
                 </div>
                 <p className="text-blue-500 text-sm font-semibold mt-1.5">{t("occupiedTbl", lang)}</p>
                 <p className="text-blue-400 text-xs mt-0.5">
-                  {lang === "en" ? "Tables currently in use" : lang === "am" ? "አሁን ጥቅም ላይ ያሉ" : "Amma fayyadamaa jiran"}
+                  {lang === "en" ? "Tables currently in use" : lang === "am" ? "አሁን ጥቅም ላይ ያሉ" : "Amma fayyadama jiran"}
                 </p>
               </div>
             </div>
@@ -955,10 +955,10 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
           </div>
           <div>
             <h3 className="font-bold text-[#1B2A4A] text-sm leading-tight">
-              {lang === "en" ? "Popular Items" : lang === "am" ? "ታዋቂ ምርቶች" : "Wantoota Beekaman"}
+              {lang === "en" ? "Popular Items" : lang === "am" ? "ታዋቂ ምርቶች" : "Menule Bebbekkamaa"}
             </h3>
             <p className="text-slate-400 text-[11px]">
-              {lang === "en" ? "Most viewed by customers" : lang === "am" ? "ደምበኞች ብዙ የተመለከቱ" : "Maamilootaan baay'ee ilaalamani"}
+              {lang === "en" ? "Most viewed by customers" : lang === "am" ? "ደምበኞች ብዙ የተመለከቱ" : "Mammilotan Hedu Ilalaame"}
             </p>
           </div>
           <div className="ml-auto flex items-center gap-1 text-slate-300 text-[11px]">
